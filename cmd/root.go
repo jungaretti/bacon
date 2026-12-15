@@ -14,24 +14,34 @@ func Execute() {
 
 	var porkbunApiKey = os.Getenv("PORKBUN_API_KEY")
 	var porkbunSecretApiKey = os.Getenv("PORKBUN_SECRET_KEY")
-	var client = porkbun.NewClient(porkbunApiKey, porkbunSecretApiKey)
+	var client, clientErr = porkbun.NewClient(porkbunApiKey, porkbunSecretApiKey)
 
-	root := newRootCmd(client)
+	// clientErr = nil when creds are present
+	root := newRootCmd(client, clientErr)
 	err := root.Execute()
 	if err != nil {
 		os.Exit(1)
 	}
 }
 
-func newRootCmd(client *porkbun.Client) *cobra.Command {
+func newRootCmd(client *porkbun.Client, clientErr error) *cobra.Command {
 	root := &cobra.Command{
 		Use:   "bacon",
 		Short: "Bacon is a tasty DNS manager for Porkbun",
 	}
 
-	root.AddCommand(newPingCmd(client))
-	root.AddCommand(newDeployCmd(client))
-	root.AddCommand(newPrintCmd(client))
+	// Every command here talks to Porkbun, so a client that failed to build
+	// must stop them before they run
+	requireClient := func(*cobra.Command, []string) error { return clientErr }
+
+	for _, cmd := range []*cobra.Command{
+		newPingCmd(client),
+		newDeployCmd(client),
+		newPrintCmd(client),
+	} {
+		cmd.PreRunE = requireClient
+		root.AddCommand(cmd)
+	}
 
 	return root
 }

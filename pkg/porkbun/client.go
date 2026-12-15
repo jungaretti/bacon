@@ -36,13 +36,16 @@ type Client struct {
 	nextRequest time.Time
 }
 
-func NewClient(apiKey, secretApiKey string) *Client {
+func NewClient(apiKey, secretApiKey string) (*Client, error) {
+	if apiKey == "" || secretApiKey == "" {
+		return nil, fmt.Errorf("missing credentials")
+	}
 	return &Client{
 		Auth: Auth{ApiKey: apiKey, SecretApiKey: secretApiKey},
 		// Porkbun imposes an undocumented rate limit of 1 request per second
 		rateLimit:  time.Second,
 		retryLimit: 3,
-	}
+	}, nil
 }
 
 func (client *Client) Ping() error {

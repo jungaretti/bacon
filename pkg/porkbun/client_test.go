@@ -17,7 +17,7 @@ func TestPostSuccess(t *testing.T) {
 		YourIp string `json:"yourIp"`
 	}
 
-	client := NewClient("key", "secret")
+	client, _ := NewClient("key", "secret")
 	response, err := post[pingRes](client, server.URL, client.Auth)
 	if err != nil {
 		t.Errorf("status mismatch: error when successful: %v", err)
@@ -39,7 +39,7 @@ func TestPostRetryAfterError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := NewClient("key", "secret")
+	client, _ := NewClient("key", "secret")
 	client.rateLimit = 10 * time.Millisecond
 
 	_, err := post[struct{}](client, server.URL, client.Auth)
@@ -59,7 +59,7 @@ func TestPostRetryRespectsLimit(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := NewClient("key", "secret")
+	client, _ := NewClient("key", "secret")
 	client.rateLimit = 10 * time.Millisecond
 
 	_, err := post[struct{}](client, server.URL, client.Auth)
@@ -77,9 +77,46 @@ func TestPostFailure(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client := NewClient("key", "secret")
+	client, _ := NewClient("key", "secret")
 	_, err := post[struct{}](client, server.URL, client.Auth)
 	if err == nil {
 		t.Error("status mismatch: no error when unsuccessful")
+	}
+}
+
+func TestNewClientValidatesCredentials(t *testing.T) {
+	cases := []struct {
+		name      string
+		apiKey    string
+		secretKey string
+		wantErr   bool
+	}{
+		{"both set", "key", "secret", false},
+		{"empty api key", "", "secret", true},
+		{"empty secret key", "key", "", true},
+		{"both empty", "", "", true},
+	}
+
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			client, err := NewClient(c.apiKey, c.secretKey)
+
+			if c.wantErr {
+				if err == nil {
+					t.Fatal("expected an error, got nil")
+				}
+				if client != nil {
+					t.Error("expected a nil client when credentials are missing")
+				}
+				return
+			}
+
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if client == nil {
+				t.Error("expected a client, got nil")
+			}
+		})
 	}
 }
