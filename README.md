@@ -80,20 +80,20 @@ records:
     type: CNAME
     ttl: 600
     content: pixie.porkbun.com
-  - type: MX
-    host: example.com
+  - host: example.com
+    type: MX
     content: in1-smtp.messagingengine.com
     ttl: 600
     priority: 10
     notes: Email server
-  - type: MX
-    host: example.com
+  - host: example.com
+    type: MX
     content: in2-smtp.messagingengine.com
     ttl: 600
     priority: 20
     notes: Email server
-  - type: A
-    host: api.example.com
+  - host: api.example.com
+    type: A
     content: 42.42.42.42
     ttl: 600
     notes: API endpoint
@@ -104,7 +104,7 @@ records:
 #### Record
 
 - `type` - Required. Allowed values: `A`, `MX`, `CNAME`, `ALIAS`, `TXT`, `AAAA`, `SRV`, `TLSA`, `CAA`, `HTTPS`, `SVCB`.
-- `host` - Required.
+- `host` - Required. Must be the domain itself or a subdomain of it.
 - `content` - Required.
 - `ttl` - Required. Minimum value: `600`.
 - `priority` - Optional. Allowed for `MX` and `SRV` records.
@@ -114,7 +114,7 @@ records:
 
 #### Config
 
-- `domain` - Required.
+- `domain` - Required. Must be a valid domain name.
 - `records` - Optional. DNS records to deploy for the domain.
 
 ## Development
