@@ -37,9 +37,13 @@ type Client struct {
 }
 
 func NewClient(apiKey, secretApiKey string) (*Client, error) {
-	if apiKey == "" || secretApiKey == "" {
-		return nil, fmt.Errorf("missing credentials")
+	if apiKey == "" {
+		return nil, fmt.Errorf("Porkbun API key is not set")
 	}
+	if secretApiKey == "" {
+		return nil, fmt.Errorf("Porkbun secret API key is not set")
+	}
+
 	return &Client{
 		Auth: Auth{ApiKey: apiKey, SecretApiKey: secretApiKey},
 		// Porkbun imposes an undocumented rate limit of 1 request per second
