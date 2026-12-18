@@ -180,12 +180,6 @@ func post[T any](client *Client, url string, request any) (T, error) {
 	}
 	defer res.Body.Close()
 
-	if res.StatusCode == 400 {
-		return response, fmt.Errorf("validation error")
-	} else if res.StatusCode != http.StatusOK {
-		return response, fmt.Errorf("error %d", res.StatusCode)
-	}
-
 	body, err := io.ReadAll(res.Body)
 	if err != nil {
 		return response, fmt.Errorf("reading response body: %v", err)
@@ -193,7 +187,16 @@ func post[T any](client *Client, url string, request any) (T, error) {
 
 	base := baseRes{}
 	if err = json.Unmarshal(body, &base); err != nil {
+		if res.StatusCode != http.StatusOK {
+			return response, fmt.Errorf("error %d", res.StatusCode)
+		}
 		return response, fmt.Errorf("unmarshaling JSON body: %v", err)
+	}
+	if res.StatusCode != http.StatusOK {
+		if base.Message == "" {
+			return response, fmt.Errorf("error %d", res.StatusCode)
+		}
+		return response, fmt.Errorf("error %d: %s", res.StatusCode, base.Message)
 	}
 	if base.Status != "SUCCESS" {
 		return response, fmt.Errorf("unsuccessful Porkbun request: %s", base.Message)

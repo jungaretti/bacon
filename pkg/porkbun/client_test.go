@@ -3,6 +3,7 @@ package porkbun
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -81,6 +82,42 @@ func TestPostFailure(t *testing.T) {
 	_, err := post[struct{}](client, server.URL, client.Auth)
 	if err == nil {
 		t.Error("status mismatch: no error when unsuccessful")
+	}
+}
+
+func TestPostBadRequestIncludesMessage(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusBadRequest)
+		writer.Write([]byte(`{"status": "ERROR", "message": "Invalid domain."}`))
+	}))
+	defer server.Close()
+
+	client, _ := NewClient("key", "secret")
+	_, err := post[struct{}](client, server.URL, client.Auth)
+	if err == nil {
+		t.Fatal("status mismatch: no error when unsuccessful")
+	}
+	if !strings.Contains(err.Error(), "Invalid domain.") {
+		t.Errorf("error missing Porkbun message: %v", err)
+	}
+	if !strings.Contains(err.Error(), "400") {
+		t.Errorf("error missing status code: %v", err)
+	}
+}
+
+func TestPostBadRequestWithoutBody(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		writer.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+
+	client, _ := NewClient("key", "secret")
+	_, err := post[struct{}](client, server.URL, client.Auth)
+	if err == nil {
+		t.Fatal("status mismatch: no error when unsuccessful")
+	}
+	if err.Error() != "error 400" {
+		t.Errorf("unexpected error: %v", err)
 	}
 }
 
