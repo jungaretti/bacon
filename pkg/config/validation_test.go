@@ -35,6 +35,25 @@ func TestValidateConfigValid(t *testing.T) {
 	}
 }
 
+func TestValidateConfigInvalidDomain(t *testing.T) {
+	config := Config{
+		// Missing .com TLD
+		Domain: "bacondemo",
+		Records: []Record{
+			{
+				Name: "bacondemo",
+				Type: "ALIAS",
+				Ttl:  600,
+				Data: "pixie.porkbun.com",
+			},
+		},
+	}
+
+	if err := ValidateConfiguration(config); err == nil {
+		t.Fatal("expected error when the domain is invalid")
+	}
+}
+
 func TestValidateConfigMissingHost(t *testing.T) {
 	config := Config{
 		Domain: "bacondemo.com",
@@ -67,6 +86,42 @@ func TestValidateConfigAcmeChallengeHost(t *testing.T) {
 
 	if err := ValidateConfiguration(config); err == nil {
 		t.Fatal("expected error when a record host begins with _acme-challenge")
+	}
+}
+
+func TestValidateConfigMismatchedHost(t *testing.T) {
+	config := Config{
+		Domain: "bacondemo.com",
+		Records: []Record{
+			{
+				Name: "anotherdomain.com",
+				Type: "ALIAS",
+				Ttl:  600,
+				Data: "pixie.porkbun.com",
+			},
+		},
+	}
+
+	if err := ValidateConfiguration(config); err == nil {
+		t.Fatal("expected error when a record host does not match the domain")
+	}
+}
+
+func TestValidateConfigShortHost(t *testing.T) {
+	config := Config{
+		Domain: "bacondemo.com",
+		Records: []Record{
+			{
+				Name: "www",
+				Type: "ALIAS",
+				Ttl:  600,
+				Data: "pixie.porkbun.com",
+			},
+		},
+	}
+
+	if err := ValidateConfiguration(config); err == nil {
+		t.Fatal("expected error when a record host does not include the domain")
 	}
 }
 
