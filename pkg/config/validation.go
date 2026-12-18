@@ -18,14 +18,31 @@ func ValidateConfiguration(config Config) error {
 		return fmt.Errorf("domain is required")
 	}
 
+	if err := configHasValidDomain(config.Domain); err != nil {
+		return err
+	}
+
 	for _, record := range config.Records {
 		if err := ValidateRecord(record); err != nil {
+			return fmt.Errorf("%v is invalid: %v", record, err)
+		}
+
+		if err := recordHasHostInDomain(record, config.Domain); err != nil {
 			return fmt.Errorf("%v is invalid: %v", record, err)
 		}
 	}
 
 	if err := configHasUniqueCnameHosts(config.Records); err != nil {
 		return err
+	}
+
+	return nil
+}
+
+func configHasValidDomain(domain string) error {
+	parts := strings.Split(domain, ".")
+	if len(parts) < 2 {
+		return fmt.Errorf("domain %q is not a valid domain", domain)
 	}
 
 	return nil
@@ -77,6 +94,16 @@ func recordHasValidName(record Record) error {
 	}
 
 	return nil
+}
+
+func recordHasHostInDomain(record Record, domain string) error {
+	host := strings.ToLower(record.Name)
+	domain = strings.ToLower(domain)
+	if host == domain || strings.HasSuffix(host, "."+domain) {
+		return nil
+	}
+
+	return fmt.Errorf("host must be %s or end with .%s", domain, domain)
 }
 
 func recordHasValidType(record Record) error {
